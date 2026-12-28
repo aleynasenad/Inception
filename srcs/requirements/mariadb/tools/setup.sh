@@ -46,6 +46,7 @@ chown -R mysql:mysql "$DATADIR"
 # -d: Belirtilen yol bir klasör mü diye kontrol eder.
 # Yani MariaDB'nin sistem veritabanı klasörü yoksa ilk kurulum yapılacak.
 # Bu kontrol sayesinde container her açıldığında veritabanını tekrar oluşturmuyoruz.
+# Veritabanı daha önce oluşturulmuş mu?
 if [ ! -d "$DATADIR/mysql" ]; then
 	echo "[MariaDB] Initializing database..."
 
