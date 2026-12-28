@@ -3,10 +3,42 @@
 # MariaDB'nin /var/lib/mysql dizinindeki verileri container'ın geçici dosya sisteminde değil
 # kalıcı bir volume içerisinde tutmasını istiyoruz o da şu şekilde olur:
 
+# Compose içerisinde çalıştıracağımız servisleri tanımlarız.
+
 services:
   mariadb:
+    build:
+      context: ./requirements/mariadb
+      dockerfile: Dockerfile
+
+    container_name: mariadb
+
+    restart: always # Container beklenmedik şekilde durursa Docker'ın yeniden başlatmasını isteriz.
+
+    environment: # .env dosyasındaki değerleri MariaDB container'ına aktarıyoruz.
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+
+    secrets: # Şifreleri buraya koymuyoruz. MariaDB container'ına hangi secret dosyalarının verileceğini belirliyoruz.
+      - db_root_password
+      - db_password
+
     volumes:
-      - db_data:/var/lib/mysql
+      - mariadb_data:/var/lib/mysql
+
+    networks:
+      - inception
 
 volumes:
-  db_data:
+  mariadb_data:
+
+networks:
+  inception:
+    driver: bridge
+
+secrets: # Burada ise secret'ların kaynaklarını tanımlıyoruz.
+  db_root_password:
+    file: ../secrets/db_root_password.txt
+
+  db_password:
+    file: ../secrets/db_password.txt
