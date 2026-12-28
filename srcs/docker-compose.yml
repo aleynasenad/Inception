@@ -28,9 +28,39 @@ services:
 
     networks:
       - inception
+  
+  wordpress:
+    build:
+      context: ./requirements/wordpress
+      dockerfile: Dockerfile
+
+    container_name: wordpress
+
+    restart: always
+
+    depends_on: # WordPress'in MariaDB'den önce başlatılmamasını sağlar.
+      - mariadb
+    #Bu, MariaDB'nin tamamen hazır olduğu anlamına gelmez. Yalnızca başlatılma sırasını düzenler.
+    #Gerçek bağlantı için WordPress tarafında MariaDB'nin hazır olmasını bekleyen bir kontrol de yapmamız gerekecek.
+
+    environment:
+      WORDPRESS_DB_HOST: mariadb:3306  # 3306 MariaDB'nin varsayılan bağlantı portu.
+      WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
+      WORDPRESS_DB_USER: ${MYSQL_USER}
+
+    secrets:
+      - db_password # MariaDB'ye bağlanırken kullanılacak şifre.
+      - credentials # WordPress yönetici ve normal kullanıcı bilgileri.
+
+    volumes:
+      - wordpress_data:/var/www/html
+
+    networks:
+      - inception
 
 volumes:
   mariadb_data:
+  wordpress_data:
 
 networks:
   inception:
@@ -42,3 +72,6 @@ secrets: # Burada ise secret'ların kaynaklarını tanımlıyoruz.
 
   db_password:
     file: ../secrets/db_password.txt
+
+  credentials:
+    file: ../secrets/credentials.txt
