@@ -47,32 +47,58 @@ chown -R mysql:mysql "$DATADIR"
 # Yani MariaDB'nin sistem veritabanı klasörü yoksa ilk kurulum yapılacak.
 # Bu kontrol sayesinde container her açıldığında veritabanını tekrar oluşturmuyoruz.
 if [ ! -d "$DATADIR/mysql" ]; then
-    echo "[MariaDB] Initializing database..."
+	echo "[MariaDB] Initializing database..."
 
-    mariadb-install-db --user=mysql --datadir="$DATADIR"
+	mariadb-install-db --user=mysql --datadir="$DATADIR"
 
-    # İlk kurulumda veritabanı henüz yapılandırılmadığı için önce geçici bir MariaDB sunucusu başlatıyoruz.
-    mariadbd --user=mysql \
-        --datadir="$DATADIR" \
-        --socket="$SOCKET" \
-        --skip-networking \
-        --pid-file=/run/mysqld/temp.pid &
+	# İlk kurulumda veritabanı henüz yapılandırılmadığı için önce geçici bir MariaDB sunucusu başlatıyoruz.
+	mariadbd --user=mysql \
+		--datadir="$DATADIR" \
+		--socket="$SOCKET" \
+		--skip-networking \
+		--pid-file=/run/mysqld/temp.pid &
 
-    TEMP_PID=$!
+	TEMP_PID=$!
 
-    # Wait for MariaDB to become ready
-    until mariadb-admin --socket="$SOCKET" -uroot ping --silent; do
-        sleep 1
-    done
+	# Wait for MariaDB to become ready
+	until mariadb-admin --socket="$SOCKET" -uroot ping --silent; do
+		sleep 1
+	done
 
-    echo "[MariaDB] Configuring database and users..."
+	echo "[MariaDB] Configuring database and users..."
 
-    # SQL commands will go here
+	# Configure database and user
+	# CREATE DATABASE: Veritabanını oluşturur.
+	# CREATE USER: Kullanıcı oluşturur.
+	# GRANT: Kullanıcıya yetki verir.
+	# FLUSH PRIVILEGES: Yetki değişikliklerinin uygulanmasını sağlar.
+	# ROOT : MariaDB üzerinde yönetici yetkilerine sahip
+	# MYSQL_USER : WordPress'in veritabanına bağlanmak için kullanacağı kullanıcı
+	# ALTER USER 'root'@'localhost' IDENTIFIED BY '${MYSQL_ROOT_PASSWORD}' burası MariaDB'nin root hesabının şifresini belirliyor.
+	mariadb --socket="$SOCKET" -uroot << SQL
+	CREATE DATABASE IF NOT EXISTS \`${MYSQL_DATABASE}\`;
 
-    # Stop temporary server
-    mariadb-admin --socket="$SOCKET" -uroot shutdown
+	CREATE USER IF NOT EXISTS '${MYSQL_USER}'@'%'
+	 BY '${MYSQL_PASSWORD}';
 
-    wait "$TEMP_PID"
+	GRANT ALL PRIVILEGES ON \`${MYSQL_DATABASE}\`.*
+	TO '${MYSQL_USER}'@'%';
+
+	ALTER USER 'root'@'localhost'
+	IDENTIFIED BY '${MYSQL_ROOT_PASSWORD}';
+
+	FLUSH PRIVILEGES;
+SQL
+
+	# Stop temporary server
+	mariadb-admin --socket="$SOCKET" -uroot \
+    -p"$MYSQL_ROOT_PASSWORD" shutdown
+
+	#- mariadb-admin: MariaDB sunucusunu yönetir.
+	#- shutdown: Sunucuyu düzgün şekilde kapatır.
+	#- wait "$TEMP_PID": Arka planda başlattığımız geçici sunucunun kapanmasını bekler.
+
+	wait "$TEMP_PID"
 fi
 
 echo "[MariaDB] Starting MariaDB server..."
