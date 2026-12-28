@@ -5,6 +5,9 @@ FROM debian:bookworm
 # PHP-FPM varsayılan olarak 9000 portunda dinleyecek şekilde yapılandırılabilir.
 # NGINX bu porta bağlanacak. Bu HTTP portu değil, FastCGI iletişim portudur.
 
+# Burada mariadb-client kurmamızın sebebi, WordPress kurulumumuz sırasında
+# MariaDB'nin hazır olup olmadığını kontrol edebilmek ve gerekirse veritabanına komut gönderebilmektir.
+
 RUN apt-get update && apt-get install -y \
     php8.2 \
     php8.2-fpm \
