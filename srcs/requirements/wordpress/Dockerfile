@@ -27,6 +27,10 @@ COPY tools/setup.sh /usr/local/bin/setup.sh
 
 RUN chmod +x /usr/local/bin/setup.sh
 
+RUN curl -o /usr/local/bin/wp \
+    https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
+    && chmod +x /usr/local/bin/wp
+
 EXPOSE 9000
 
 ENTRYPOINT ["/usr/local/bin/setup.sh"]
