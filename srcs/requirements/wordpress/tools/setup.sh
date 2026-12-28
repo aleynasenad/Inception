@@ -67,6 +67,8 @@ done
 echo "[WordPress] MariaDB is ready."
 
 # Download WordPress if not already downloaded
+#container her yeniden başlatıldığında setup.sh yeniden çalışır.
+#Eğer kontrol koymasaydık WordPress'i her seferinde indirmeye çalışırdık.
 if [ ! -f wp-load.php ]; then
     echo "[WordPress] Downloading WordPress..."
 
@@ -74,6 +76,7 @@ if [ ! -f wp-load.php ]; then
 fi
 
 # Create wp-config.php if it does not exist
+#Bu dosya WordPress'in yapılandırma dosyasıdır.
 if [ ! -f wp-config.php ]; then
     echo "[WordPress] Creating wp-config.php..."
 
