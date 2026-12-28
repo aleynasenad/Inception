@@ -1,0 +1,12 @@
+#MariaDB, veritabanlarının fiziksel dosyalarını belirli bir dizinde tutar. => /var/lib/mysql
+
+# MariaDB'nin /var/lib/mysql dizinindeki verileri container'ın geçici dosya sisteminde değil
+# kalıcı bir volume içerisinde tutmasını istiyoruz o da şu şekilde olur:
+
+services:
+  mariadb:
+    volumes:
+      - db_data:/var/lib/mysql
+
+volumes:
+  db_data:

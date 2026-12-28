@@ -4,14 +4,14 @@
 
 FROM debian:bookworm
 
-RUN
+RUN apt-get update && apt-get install -y mariadb-server
 
-COPY
+COPY tools/setup.sh /usr/local/bin/setup.sh
 
-ENTRYPOINT
+CMD chmod +x /usr/local/bin/setup.sh
 
-CMD
+ENTRYPOINT ["/usr/local/bin/setup.sh"]
 
-WORKDIR
+#WORKDIR
 
-EXPOSE
+#EXPOSE
