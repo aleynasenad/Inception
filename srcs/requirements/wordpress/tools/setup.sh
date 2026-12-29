@@ -32,6 +32,8 @@ fi
 
 echo "[WordPress] Waiting for MariaDB..."
 
+WAIT=0
+
 until mariadb \
     -h"$DB_HOST" \
     -P"$DB_PORT" \
@@ -40,7 +42,13 @@ until mariadb \
     "$WORDPRESS_DB_NAME" \
     -e "SELECT 1" >/dev/null 2>&1
 do
+    if [ "$WAIT" -ge 60 ]; then
+        echo "[WordPress] MariaDB connection timeout!"
+        exit 1
+    fi
+
     sleep 2
+    WAIT=$((WAIT + 2))
 done
 
 echo "[WordPress] MariaDB is ready."
@@ -72,6 +80,10 @@ if ! wp core is-installed --allow-root; then
         --admin_password="$WP_ADMIN_PASSWORD" \
         --admin_email="$WP_ADMIN_EMAIL" \
         --allow-root
+fi
+
+if ! wp user get "$WP_USER" --field=ID --allow-root >/dev/null 2>&1; then
+    echo "[WordPress] Creating regular user..."
 
     wp user create \
         "$WP_USER" \
