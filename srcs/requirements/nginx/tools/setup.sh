@@ -13,14 +13,6 @@ mkdir -p "$SSL_DIR"
 if [ ! -f "$SSL_DIR/inception.crt" ] || [ ! -f "$SSL_DIR/inception.key" ]; then
     echo "[NGINX] Generating self-signed SSL certificate..."
 
-    #openssl req:Sertifika oluşturma işlemini başlatır.
-    #-x509: Kendinden imzalı sertifika oluşturur.
-    #-nodes: Özel anahtarın şifrelenmeden oluşturulmasını sağlar. Böylece NGINX başlarken parola beklemez.
-    #-days 365: Sertifikanın geçerlilik süresini belirler.
-    #-newkey rsa:2048: Yeni bir RSA özel anahtarı oluşturur.
-    #-subj: Sertifikanın Common Name alanını belirler.
-    #-addext: Sertifikaya alan adı bilgisini Subject Alternative Name olarak ekler.
-    #
     openssl req \
         -x509 \
         -nodes \
@@ -41,4 +33,3 @@ nginx -t
 echo "[NGINX] Starting NGINX..."
 
 exec nginx -g "daemon off;"
-#NGINX'i arka plana atmak yerine ön planda çalıştırır. Böylece container'ın ana süreci olur.

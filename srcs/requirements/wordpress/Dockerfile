@@ -1,13 +1,5 @@
 FROM debian:bookworm
 
-# PHP, WordPress'in yazıldığı programlama dilidir. NGINX tek başına PHP kodlarını çalıştıramaz.
-# PHP-FPM, PHP kodlarını çalıştıran süreç yöneticisidir. NGINX gelen isteği PHP-FPM'e iletir, PHP-FPM de sonucu üretir.
-# PHP-FPM varsayılan olarak 9000 portunda dinleyecek şekilde yapılandırılabilir.
-# NGINX bu porta bağlanacak. Bu HTTP portu değil, FastCGI iletişim portudur.
-
-# Burada mariadb-client kurmamızın sebebi, WordPress kurulumumuz sırasında
-# MariaDB'nin hazır olup olmadığını kontrol edebilmek ve gerekirse veritabanına komut gönderebilmektir.
-
 RUN apt-get update && apt-get install -y \
     php8.2 \
     php8.2-cli \

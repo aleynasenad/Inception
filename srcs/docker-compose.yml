@@ -1,10 +1,3 @@
-#MariaDB, veritabanlarının fiziksel dosyalarını belirli bir dizinde tutar. => /var/lib/mysql
-
-# MariaDB'nin /var/lib/mysql dizinindeki verileri container'ın geçici dosya sisteminde değil
-# kalıcı bir volume içerisinde tutmasını istiyoruz o da şu şekilde olur:
-
-# Compose içerisinde çalıştıracağımız servisleri tanımlarız.
-
 services:
   mariadb:
     build:
@@ -13,13 +6,13 @@ services:
 
     container_name: mariadb
 
-    restart: always # Container beklenmedik şekilde durursa Docker'ın yeniden başlatmasını isteriz.
+    restart: always
 
-    environment: # .env dosyasındaki değerleri MariaDB container'ına aktarıyoruz.
+    environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: ${MYSQL_USER}
 
-    secrets: # Şifreleri buraya koymuyoruz. MariaDB container'ına hangi secret dosyalarının verileceğini belirliyoruz.
+    secrets:
       - db_root_password
       - db_password
 
@@ -38,13 +31,11 @@ services:
 
     restart: always
 
-    depends_on: # WordPress'in MariaDB'den önce başlatılmamasını sağlar.
+    depends_on:
       - mariadb
-    #Bu, MariaDB'nin tamamen hazır olduğu anlamına gelmez. Yalnızca başlatılma sırasını düzenler.
-    #Gerçek bağlantı için WordPress tarafında MariaDB'nin hazır olmasını bekleyen bir kontrol de yapmamız gerekecek.
 
     environment:
-      WORDPRESS_DB_HOST: mariadb:3306  # 3306 MariaDB'nin varsayılan bağlantı portu.
+      WORDPRESS_DB_HOST: mariadb:3306
       WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
       WORDPRESS_DB_USER: ${MYSQL_USER}
       DOMAIN_NAME: ${DOMAIN_NAME}
@@ -56,8 +47,8 @@ services:
       WP_USER_EMAIL: ${WP_USER_EMAIL}
 
     secrets:
-      - db_password # MariaDB'ye bağlanırken kullanılacak şifre.
-      - credentials # WordPress yönetici ve normal kullanıcı bilgileri.
+      - db_password
+      - credentials
 
     volumes:
       - wordpress_data:/var/www/html
@@ -81,7 +72,7 @@ services:
       DOMAIN_NAME: ${DOMAIN_NAME}
 
     ports:
-      - "443:443" # Dış dünyaya yalnızca NGINX'in 443 portunu açıyoruz. Diğer servisler kendi Docker ağımız içerisinde haberleşiyor.
+      - "443:443"
 
     volumes:
       - wordpress_data:/var/www/html
@@ -97,7 +88,7 @@ networks:
   inception:
     driver: bridge
 
-secrets: # Burada ise secret'ların kaynaklarını tanımlıyoruz.
+secrets:
   db_root_password:
     file: ../secrets/db_root_password.txt
 
