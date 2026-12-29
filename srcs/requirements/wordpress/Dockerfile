@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y \
     php8.2-xml \
     php8.2-zip \
     curl \
+    ca-certificates \
     mariadb-client \
     && rm -rf /var/lib/apt/lists/*
 
@@ -21,8 +22,9 @@ COPY tools/setup.sh /usr/local/bin/setup.sh
 
 RUN chmod +x /usr/local/bin/setup.sh
 
-RUN curl -o /usr/local/bin/wp \
+RUN curl -fsSL \
     https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
+    -o /usr/local/bin/wp \
     && chmod +x /usr/local/bin/wp
 
 EXPOSE 9000
