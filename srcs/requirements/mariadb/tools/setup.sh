@@ -18,44 +18,53 @@ chown -R mysql:mysql /run/mysqld
 chown -R mysql:mysql "$DATADIR"
 
 if [ ! -d "$DATADIR/mysql" ]; then
-	echo "[MariaDB] Initializing database..."
+    echo "[MariaDB] Initializing database..."
+    mariadb-install-db --user=mysql --datadir="$DATADIR"
+fi
 
-	mariadb-install-db --user=mysql --datadir="$DATADIR"
+echo "[MariaDB] Starting temporary MariaDB server..."
 
-	mariadbd --user=mysql \
-		--datadir="$DATADIR" \
-		--socket="$SOCKET" \
-		--skip-networking \
-		--pid-file=/run/mysqld/temp.pid &
+mariadbd --user=mysql \
+    --datadir="$DATADIR" \
+    --socket="$SOCKET" \
+    --skip-networking \
+    --skip-grant-tables \
+    --pid-file=/run/mysqld/temp.pid &
 
-	TEMP_PID=$!
+TEMP_PID=$!
 
-	until mariadb-admin --socket="$SOCKET" -uroot ping --silent; do
-		sleep 1
-	done
+until mariadb-admin --socket="$SOCKET" -uroot ping --silent; do
+    sleep 1
+done
 
-	echo "[MariaDB] Configuring database and users..."
+echo "[MariaDB] Configuring database and users..."
 
-	mariadb --socket="$SOCKET" -uroot << SQL
-	CREATE DATABASE IF NOT EXISTS \`${MYSQL_DATABASE}\`;
+mariadb --socket="$SOCKET" -uroot <<SQL
+FLUSH PRIVILEGES;
+CREATE DATABASE IF NOT EXISTS \`${MYSQL_DATABASE}\`;
 
-	CREATE USER IF NOT EXISTS '${MYSQL_USER}'@'%'
-	IDENTIFIED BY '${MYSQL_PASSWORD}';
+CREATE USER IF NOT EXISTS '${MYSQL_USER}'@'%'
+IDENTIFIED BY '${MYSQL_PASSWORD}';
 
-	GRANT ALL PRIVILEGES ON \`${MYSQL_DATABASE}\`.*
-	TO '${MYSQL_USER}'@'%';
+ALTER USER '${MYSQL_USER}'@'%'
+IDENTIFIED BY '${MYSQL_PASSWORD}';
 
-	ALTER USER 'root'@'localhost'
-	IDENTIFIED BY '${MYSQL_ROOT_PASSWORD}';
+GRANT ALL PRIVILEGES ON \`${MYSQL_DATABASE}\`.*
+TO '${MYSQL_USER}'@'%';
 
+ALTER USER 'root'@'localhost'
+IDENTIFIED BY '${MYSQL_ROOT_PASSWORD}';
+
+FLUSH PRIVILEGES;
 SQL
 
-	mariadb-admin --socket="$SOCKET" -uroot \
+echo "[MariaDB] Shutting down temporary server..."
+
+mariadb-admin --socket="$SOCKET" -uroot \
     -p"$MYSQL_ROOT_PASSWORD" shutdown
 
-	wait "$TEMP_PID"
-fi
+wait "$TEMP_PID"
 
 echo "[MariaDB] Starting MariaDB server..."
 
-exec mariadbd --user=mysql --console
+exec mariadbd --user=mysql --console --bind-address=0.0.0.0
