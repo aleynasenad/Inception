@@ -2,15 +2,17 @@
 
 set -e
 
-echo "[WordPress] Starting setup..."
-
-# Read secrets
 DB_PASSWORD=$(cat /run/secrets/db_password)
-
 WP_ADMIN_PASSWORD=$(sed -n 's/^WP_ADMIN_PASSWORD=//p' /run/secrets/credentials)
 WP_USER_PASSWORD=$(sed -n 's/^WP_USER_PASSWORD=//p' /run/secrets/credentials)
 
-: "${WORDPRESS_DB_HOST:?}"
+DB_HOST="${WORDPRESS_DB_HOST%:*}"
+DB_PORT="${WORDPRESS_DB_HOST##*:}"
+
+if [ "$DB_HOST" = "$DB_PORT" ]; then
+    DB_PORT=3306
+fi
+
 : "${WORDPRESS_DB_NAME:?}"
 : "${WORDPRESS_DB_USER:?}"
 : "${DOMAIN_NAME:?}"
@@ -19,16 +21,8 @@ WP_USER_PASSWORD=$(sed -n 's/^WP_USER_PASSWORD=//p' /run/secrets/credentials)
 : "${WP_ADMIN_EMAIL:?}"
 : "${WP_USER:?}"
 : "${WP_USER_EMAIL:?}"
-
-: "${WP_ADMIN_PASSWORD:?WP_ADMIN_PASSWORD is missing}"
-: "${WP_USER_PASSWORD:?WP_USER_PASSWORD is missing}"
-
-DB_HOST="${WORDPRESS_DB_HOST%:*}"
-DB_PORT="${WORDPRESS_DB_HOST##*:}"
-
-if [ "$DB_HOST" = "$DB_PORT" ]; then
-    DB_PORT=3306
-fi
+: "${WP_ADMIN_PASSWORD:?}"
+: "${WP_USER_PASSWORD:?}"
 
 echo "[WordPress] Waiting for MariaDB..."
 
@@ -51,17 +45,11 @@ do
     WAIT=$((WAIT + 2))
 done
 
-echo "[WordPress] MariaDB is ready."
-
 if [ ! -f wp-load.php ]; then
-    echo "[WordPress] Downloading WordPress..."
-
     wp core download --allow-root
 fi
 
 if [ ! -f wp-config.php ]; then
-    echo "[WordPress] Creating wp-config.php..."
-
     wp config create \
         --dbname="$WORDPRESS_DB_NAME" \
         --dbuser="$WORDPRESS_DB_USER" \
@@ -71,8 +59,6 @@ if [ ! -f wp-config.php ]; then
 fi
 
 if ! wp core is-installed --allow-root; then
-    echo "[WordPress] Installing WordPress..."
-
     wp core install \
         --url="https://$DOMAIN_NAME" \
         --title="$WP_TITLE" \
@@ -83,8 +69,6 @@ if ! wp core is-installed --allow-root; then
 fi
 
 if ! wp user get "$WP_USER" --field=ID --allow-root >/dev/null 2>&1; then
-    echo "[WordPress] Creating regular user..."
-
     wp user create \
         "$WP_USER" \
         "$WP_USER_EMAIL" \
@@ -92,9 +76,6 @@ if ! wp user get "$WP_USER" --field=ID --allow-root >/dev/null 2>&1; then
         --user_pass="$WP_USER_PASSWORD" \
         --allow-root
 fi
-
-sed -i 's|^listen = .*|listen = 9000|' \
-    /etc/php/8.2/fpm/pool.d/www.conf
 
 chown -R www-data:www-data /var/www/html
 

@@ -20,6 +20,8 @@ WORKDIR /var/www/html
 
 COPY tools/setup.sh /usr/local/bin/setup.sh
 
+COPY conf/www.conf /etc/php/8.2/fpm/pool.d/www.conf
+
 RUN chmod +x /usr/local/bin/setup.sh
 
 RUN curl -fsSL \
